@@ -1,0 +1,258 @@
+
+/*
+	información de residencia de los clientes , la misma debe de contener los datos del asesor de origen, asesor actual , 
+	administrador (correo institucional); la agencia a la que corresponde y el estado actual de la deuda.
+
+*/
+
+SET LANGUAGE spanish;
+		
+DECLARE @nTipCambio MONEY,	@dFecTipCam DATE					
+SET @nTipCambio = (
+SELECT nTipCambio = nTipCamFij
+FROM GENTTipCambio
+WHERE LEFT(CAST(dFecTipCam AS DATE),10) ='2016-07-01')	
+
+
+SELECT  NroDocumento =  ISNULL(CLIM.cNroDocIde,CLIM.cNroDocTri), CodigoCliente = CLI.cCodCliente, NombreCliente = CLIM.cNomCliente,
+		DireccionCliente = C.cDirCliente, Departamento  = DEP.cNomDepart , Provincia = PRO.cNomProvin, Distrito = dis.cNomDistri, 
+		NombreZona = Z.cNomZona,
+			 		
+		CodigoCredito = CRE.cCodCtaCre, MontoDesembolso = CRE.nMonCapDes
+		,Moneda = CASE cre.cCodTipMon
+					WHEN '1' THEN 'SOLES'
+					WHEN '2' THEN 'DOLARES'
+					END 		
+		,SaldoCapital = (CASE WHEN CRE.cEstCreCon IN ('F', 'H')
+						THEN (CRE.nMonCapDes - CRE.nMonCapPag) 
+							* CASE WHEN CRE.cCodTipMon = '2' 
+									THEN @nTipCambio ELSE 1 END
+									ELSE 0 END)				
+		,FechaDesembolso	=	LEFT(CAST(CRE.dFecDesCre AS DATE),10) 			
+		,EstadoCredito			=
+		 CASE CRE.cEstCreCon
+			WHEN 'G' THEN 'CANCELADO' 
+			ELSE D.cDesConCre
+		 END					
+		,TipoCredito = STC.cDesTipCre, ProductoCredito = STC.cDesProCre, SubProductoCredito = STC.cDesSubCre		
+		,CodigoAsesorActual = CRE.cCodUsuAna, NombreAsesorActual =	SP.cNomPerson 	
+		,Oficina = O.cDesOficin	,Zona = ZON.cAbrZona,			
+		CodAseOrigen = AA.CCODUSUANA, NombreAseOrigen = ISNULL(AO.cNomPerson,''),																											
+		CodAdmOrig = ISNULL(BB.CCODPERSON,''), NombreAdmOrig = ISNULL(AD.cNomPerson,''),
+		EmailAdministrador = ISNULL(CO.cCorreoEle,'')
+
+FROM [KPYMCRECONVEN] CRE
+	INNER JOIN [GENMCRECLI] CLI 
+		ON CLI.cCodCtaCre = CRE.cCodCtaCre
+	INNER JOIN HYO00402.CMACHYOCLI_MANIANA.dbo.[CLIMCLIENTES] CLIM 
+		ON CLIM.cCodCliente = CLI.cCodCliente
+	LEFT JOIN HYO00402.CMACHYOCLI_MANIANA.dbo.CLIMPERNAT P				
+		ON P.cCodCliente = CLIM.CCODCLIENTE 	
+	INNER JOIN [KPYTSUBTIPCRE] STC
+		ON CRE.cCodTipCre = STC.cCodTipCre AND CRE.cCodProduc = STC.cCodProduc 
+			AND CRE.cCodSubPro = STC.cCodSubPro and STC.lEstado = '1'
+	INNER JOIN KPYTEstCreCon EC 
+		ON EC.cEstCreCon = CRE.cEstCreCon
+	INNER JOIN [GENTOficinas] O 
+		ON O.cCodOficin = CRE.cCodOficin and O.lConEstado = '1'			
+	INNER JOIN [Gentofizonas] GOZ
+		ON GOZ.cCodOficin = O.cCodOficin and GOZ.lEstZonOfi = '1'
+	INNER JOIN [GentZonas] ZON
+		ON ZON.nCodZona = GOZ.nCodZona	
+	INNER JOIN [sipmpersonal] SP 
+		ON SP.cCodPerson = CRE.cCodUsuAna
+	LEFT JOIN [KPYTConCredit] D
+		ON D.cCondicCon = CLI.cCondicCon			 
+
+	LEFT JOIN CMACHYOCLI_MANIANA.DBO.[CLIMDirecc] C				
+		ON CLI.cCodCliente = C.cCodCliente AND C.bDirPredet = 1	 
+	INNER JOIN [GenTDepartame] DEP
+		ON DEP.cCodDepart = C.cCodDepart
+	INNER JOIN [GentProvincia] PRO
+		ON pro.cCodProvin = C.cCodProvin and pro.cCodDepart = C.cCodDepart 
+	INNER JOIN [GentDistrito] DIS
+		ON dis.cCodDistri = C.cCodDistri and DIS.cCodProvin = C.cCodProvin 
+			AND dis.cCodDepart = C.cCodDepart	
+	INNER JOIN GENTZona Z
+		ON Z.cCodZona = C.cCodZona 
+			AND Z.cCodDepart = C.cCodDepart
+			AND Z.cCodProvin = C.cCodProvin
+			AND Z.cCodDistri = C.cCodDistri	
+
+	LEFT JOIN KPYMSOLICITUD AA
+		ON AA.cCodSolCre = CRE.cCodSolCre
+	LEFT JOIN [sipmpersonal] AO
+		ON AO.cCodPerson = AA.cCodUsuAna
+	
+	LEFT JOIN SIPDASCROTPER AS BB 
+		ON BB.CCODGRUPER IN ('ADM')
+			AND (AA.DFECAPRCRE BETWEEN DINIASCROT AND (ISNULL(DFINASCROT,GETDATE())))
+            AND AA.CCODOFICIN = BB.CCODOFICIN
+	LEFT JOIN [sipmpersonal] AD 
+		ON AD.cCodPerson = BB.CCODPERSON	
+
+	LEFT JOIN [HYO00402].SOFCMACHYO_DIARIO_NOCHE.DBO.GENTCorreoUsu CO
+		ON CO.cCodUsuari = AD.cCodPerson	
+
+WHERE CRE.cEstCreCon IN ('F','H')
+	AND CLIM.cCodCliente IN (
+'107010129875',
+'107010478546',
+'107010639519',
+'107013297771',
+'107014662718',
+'107014663236',
+'107015912698',
+'107016843159',
+'107018844127',
+'107019132962',
+'107019904859',
+'107021471842',
+'107021601092',
+'107022295241',
+'107022439089',
+'107023052960',
+'107023135656',
+'107023215888',
+'107023698438',
+'107024270301',
+'107024526358',
+'107024594391',
+'107024764549',
+'107011556210',
+'107012246758',
+'107014708759',
+'107016598150',
+'107020776050',
+'107021129008',
+'107021473121',
+'107022331981',
+'107022583740',
+'107022691535',
+'107023057844',
+'107023121125',
+'107023279952',
+'107023459796',
+'107023495567',
+'107023959014',
+'107024087914',
+'107024114319',
+'107024205556',
+'107024323153',
+'107024419869',
+'107017105654',
+'107010114273',
+'107010902305',
+'107020739198',
+'107023643337',
+'107023672825',
+'107023738598',
+'107012568412',
+'107018549503',
+'107018913023',
+'107021462707',
+'107022522769',
+'107022566709',
+'107022937527',
+'107023569817',
+'107023684424',
+'107023893284',
+'107023939287',
+'107060119941',
+'107018495558',
+'107020768194',
+'107023583851',
+'107023884060',
+'107023978761',
+'107011827769',
+'107016505299',
+'107040050679',
+'107010205360',
+'107010777442',
+'107011927229',
+'107017150610',
+'107018391829',
+'107018412908',
+'107018521895',
+'107019409035',
+'107020142543',
+'107020498925',
+'107020569197',
+'107020630992',
+'107021649319',
+'107022035766',
+'107022111325',
+'107022147432',
+'107022230068',
+'107023062547',
+'107023172734',
+'107023307949',
+'107023418760',
+'107023662057',
+'107023700566',
+'107023704258',
+'107023984708',
+'107023990905',
+'107010742735',
+'107011537154',
+'107013106707',
+'107014531654',
+'107014938677',
+'107015443655',
+'107017805974',
+'107019817948',
+'107022977288',
+'107023110291',
+'107023148500',
+'107023176635',
+'107023229397',
+'107023912901',
+'107023944773',
+'107010134529',
+'107010627779',
+'107010797861',
+'107010862046',
+'107011174768',
+'107012646936',
+'107014143851',
+'107014330941',
+'107014332529',
+'107014806538',
+'107015070002',
+'107015339279',
+'107015909920',
+'107017321331',
+'107018374473',
+'107019728646',
+'107021109310',
+'107022171174',
+'107022281385',
+'107022366309',
+'107022430701',
+'107022814547',
+'107022916755',
+'107022919082',
+'107022950496',
+'107023078346',
+'107023162733',
+'107023358116',
+'107023453727',
+'107023795595',
+'107023941316',
+'107030077088',
+'107012583655',
+'107021873679',
+'107021941046',
+'107022308154',
+'107022608500',
+'107011700752',
+'107013709335',
+'107023129617',
+'107011438886',
+'107014840114',
+'107023069128',
+'107015445488',
+'107023395348',
+'107024253887'
+)
+ORDER BY CLIM.cCodCliente

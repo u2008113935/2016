@@ -1,0 +1,13 @@
+
+SELECT  -- *,
+		cCODCUENTA , cHorKardex , dFecHorSis
+
+FROM GENMKardex
+WHERE cCODCUENTA IN ('107053101000497942','107053101000672501')
+	AND cCodTipOpe = '1001'
+-- cCodTipOpe 
+
+
+SELECT * 
+FROM GENTTipOperac
+WHERE lConEstado = 1 AND cCodTipKar = 'KPY'

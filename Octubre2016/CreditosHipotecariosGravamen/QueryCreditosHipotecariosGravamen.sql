@@ -1,0 +1,678 @@
+
+
+
+--DECLARE		@lnTipCambio NUMERIC(14,4)	
+		
+--SET @lnTipCambio = (
+--SELECT nTipCamFij 
+--FROM GENTTipCambio
+--WHERE LEFT(CAST(dFecTipCam AS DATE),7)  = '2016-10'
+--GROUP BY nTipCamFij )
+
+
+SELECT 
+	CLI.cCodCliente AS 'CodigoCliente', NroDocumento = CLIM.cNroDocIde, CLIM.cNomCliente AS 'NombreCliente', CRE.cCodCtaCre,	
+	STC.cDesTipCre AS 'TipoCredito', STC.cDesSubTip AS 'SubTipoCredito', STC.cDesProCre AS 'ProductoCrediticio', 			 
+	STC.cDesSubcRE AS 'SubProductoCrediticio',
+	EstadoCredito =
+				 CASE CRE.cEstCreCon
+					WHEN 'G' THEN 'CANCELADO' 
+					ELSE D.cDesConCre
+				 END,
+	CodigoAsesor = CRE.cCodUsuAna, NombreAsesor = SP.cNomPerson, CRE.cCodOficin, Oficina = O.cDesOficin, Zona = ZON.cAbrZona,
+	CLI.cCodLinCre,
+	CodigoGarante = A.cCodCliente, A.cCodGarCli, A.cCodTipGar ,
+	ValorCom = B.nMonGarOriSol, MontoGarantia = B.nMonGarOriSol,  B.nTipCamTas, ValorRealizacion = B.nMonTasGarSol,
+	--B.cCodTipMon, CRE.cCodTipMon, A.nMonGraGarSol, A.nMonGraGar, L.nTipCambio, TC = @lnTipCambio, A.nMonGraGar,
+	--MGravamen00 = (CASE WHEN B.cCodTipMon = '1' THEN ISNULL(A.nMonGraGarSol,A.nMonGraGar * L.nTipCambio ) ELSE A.nMonGraGar END), 				                                                                                                         
+	--MGravamen01 = (CASE WHEN CRE.cCodTipMon = '1' THEN ISNULL(A.nMonGraGarSol,A.nMonGraGar * @lnTipCambio ) ELSE A.nMonGraGar END), 
+	SituacionGarantia =			
+			CASE 
+				WHEN CLI.cCodCliente != A.cCodCliente THEN 'NO CONSTITUIDO'
+				WHEN CLI.cCodCliente = A.cCodCliente THEN 'CONSTITUIDO'
+			ELSE 'NO REGISTRA'
+			END,
+	NumeroPartida = G.ccodficreg, FechaConstitGarantRRPP = ISNULL(LEFT(CAST(G.dFecConsGar AS DATE),10),'') ,				
+	B.cCodTipMon , cCodMonLin = L.cMonedaLin , nTipCamGar = L.nTipCambio 
+
+INTO #curGarantias00
+
+FROM KPYMCRECONVEN CRE
+	INNER JOIN [GENMCRECLI] CLI 
+		ON CLI.cCodCtaCre = CRE.cCodCtaCre	
+	INNER JOIN CMACHYOCLI_MANIANA.dbo.[CLIMCLIENTES] CLIM 
+		ON CLIM.cCodCliente = CLI.cCodCliente
+	INNER JOIN [KPYTSUBTIPCRE] STC
+		ON CRE.cCodTipCre = STC.cCodTipCre AND CRE.cCodProduc = STC.cCodProduc 
+			AND CRE.cCodSubPro = STC.cCodSubPro AND STC.lEstado = '1'
+	INNER JOIN [GENTOficinas] O 
+		ON O.cCodOficin = CRE.cCodOficin and O.lConEstado = '1'			
+	INNER JOIN [Gentofizonas] GOZ
+		ON GOZ.cCodOficin = O.cCodOficin and GOZ.lEstZonOfi = '1'
+	INNER JOIN [GentZonas] ZON
+		ON ZON.nCodZona = GOZ.nCodZona	
+	INNER JOIN [sipmpersonal] SP 
+		ON SP.cCodPerson = CRE.cCodUsuAna	
+	LEFT JOIN [KPYTConCredit] D
+		ON D.cCondicCon = CLI.cCondicCon	
+	
+	INNER JOIN KPYDGarLinCre A     
+		ON A.cCodLinCre = CLI.cCodLinCre
+	INNER JOIN CMACHYOCLI_MANIANA.DBO.CLIMGARCLIENTE B			   
+		ON A.CCODCLIENTE = B.CCODCLIENTE    
+			AND A.CCODGARCLI = B.CCODGARCLI 
+	INNER JOIN KPYMLinCreCli L
+		ON L.cCodLinCre = CLI.cCodLinCre
+	INNER JOIN KPYMSOLICITUD S
+		ON  S.CCODLINCRE = CLI.cCodLinCre 	
+	LEFT JOIN CMACHYOCLI_MANIANA.DBO.CliMGarFisHipCli G
+		ON G.cCodCliente = B.cCodCliente
+		AND G.cCodGarCli = B.cCodGarCli           
+	LEFT JOIN GENMCreCli GG
+		ON GG.cCodLinCre = A.cCodLinCre
+	--LEFT JOIN KPYDDatAdiHip H
+	--	ON H.cCodSolCre = CRE.cCodSolCre
+
+WHERE 
+	CRE.cCodTipCre = '04' 
+	AND CRE.cEstCreCon IN ('F','H')	
+	AND A.cCodEstGar = 'A'
+	AND A.cCodTipGar != 'PEFIS'
+	AND A.nMonGraGar > 0
+	--AND A.cCodCliente = '107016249162'
+	--AND CRE.cCodCtaCre = '107002101009769038'
+	AND CLIM.cNroDocIde IN 
+(
+'42433154',
+'42184897',
+'20085308',
+'43448627',
+'45025288',
+'21538219',
+'40748427',
+'20030197',
+'04305373',
+'40848580',
+'43436189',
+'46094819',
+'07456227',
+'45065146',
+'42053559',
+'19992962',
+'47054244',
+'21262335',
+'30854740',
+'41812806',
+'19915195',
+'41400998',
+'04349238',
+'40674750',
+'45270773',
+'10687557',
+'43986240',
+'45209402',
+'42053416',
+'41601615',
+'19860263',
+'41744740',
+'06641865',
+'20566363',
+'42400897',
+'44499696',
+'20693415',
+'15349192',
+'46475743',
+'04038363',
+'20030177',
+'44739272',
+'15436131',
+'20561962',
+'41771590',
+'04038531',
+'70245646',
+'15354496',
+'22491323',
+'19848178',
+'19976030',
+'40322233',
+'19978535',
+'47501859',
+'20084812',
+'40970208',
+'19832450',
+'21520887',
+'09595516',
+'40115439',
+'04222561',
+'70058996',
+'42509021',
+'08020065',
+'40498313',
+'22484868',
+'41737869',
+'07511341',
+'44483481',
+'42265398',
+'23963772',
+'10689705',
+'20112451',
+'43593948',
+'45248505',
+'40104273',
+'19868916',
+'40010828',
+'21245068',
+'45785143',
+'20038538',
+'41764168',
+'44732243',
+'07385834',
+'20714016',
+'04303422',
+'44673846',
+'40000544',
+'40787240',
+'15344625',
+'15451977',
+'47059529',
+'80484389',
+'19899839',
+'04074005',
+'41141453',
+'41171064',
+'40790358',
+'46136021',
+'80389375',
+'20016982',
+'19893134',
+'43865087',
+'44018772',
+'15341949',
+'43753026',
+'40659299',
+'43200789',
+'20087138',
+'40750561',
+'47918550',
+'40445814',
+'32917621',
+'40639172',
+'40161001',
+'44344939',
+'20026534',
+'20051782',
+'20057308',
+'45228175',
+'19992106',
+'42889587',
+'20104316',
+'44545633',
+'15342503',
+'41329393',
+'44785707',
+'21298127',
+'08109717',
+'20725270',
+'42032440',
+'20005552',
+'42318997',
+'44857894',
+'44735825',
+'45955340',
+'41361145',
+'41112063',
+'41924339',
+'40940720',
+'43909758',
+'42052494',
+'20052575',
+'41853455',
+'44890146',
+'40250284',
+'45693600',
+'40442496',
+'20022442',
+'44579873',
+'43265780',
+'19996825',
+'04307221',
+'23249057',
+'04040596',
+'44391373',
+'40270465',
+'46860200',
+'22503332',
+'06269260',
+'43183125',
+'41034230',
+'41094462',
+'40479469',
+'41588673',
+'44182601',
+'40457184',
+'19883936',
+'04305282',
+'42410047',
+'23208225',
+'09637845',
+'72976462',
+'09979669',
+'43100162',
+'15430786',
+'41485304',
+'45783069',
+'45821030',
+'73486572',
+'44482407',
+'40039185',
+'15354618',
+'20111690',
+'20118825',
+'15419073',
+'41023872',
+'28596908',
+'41900639',
+'20738097',
+'44816004',
+'40686489',
+'23274948',
+'43831402',
+'46216751',
+'42784990',
+'45677798',
+'19936067',
+'07800011',
+'23267334',
+'41765673',
+'42859415',
+'22985826',
+'20054078',
+'23209941',
+'40858623',
+'31482986',
+'45876759',
+'42679130',
+'40462248',
+'43480481',
+'42786793',
+'19991738',
+'43138973',
+'41433092',
+'20663866',
+'20663831',
+'43533336',
+'41755240',
+'47424551',
+'41264290',
+'46996221',
+'44651034',
+'44114321',
+'21259952',
+'23274660',
+'15435875',
+'20090941',
+'45547105',
+'21569500',
+'45200779',
+'20102540',
+'21118983',
+'09181207',
+'08886973',
+'10815160',
+'41775162',
+'43657909',
+'42361680',
+'41167073',
+'45077041',
+'21243146',
+'19895986',
+'15341613',
+'20048233',
+'09367859',
+'41527347',
+'43835755',
+'04008262',
+'28316422',
+'22503074',
+'28296623',
+'10006607',
+'41400313',
+'28597591',
+'43299881',
+'42035432',
+'20016590',
+'44870479',
+'20009056',
+'10714837',
+'08691134',
+'04030838',
+'20024096',
+'04032632',
+'41673233',
+'19844020',
+'09675085',
+'46001341',
+'22513238',
+'41260934',
+'15438822',
+'19868611',
+'15355879',
+'09785085',
+'44925243',
+'42138644',
+'80049408',
+'20562224',
+'20057945',
+'43510593',
+'21405196',
+'45152798',
+'20723124',
+'44448798',
+'40995612',
+'42366997',
+'43626258',
+'43056335',
+'10792998',
+'41295763',
+'41210259',
+'07666043',
+'43354352',
+'15583373',
+'20887722',
+'19905438',
+'41461829',
+'46366414',
+'40561638',
+'43085091',
+'45854936',
+'45759590',
+'31180217',
+'04346442',
+'70974743',
+'20119054',
+'46513160',
+'42258747',
+'30495110',
+'09115501',
+'09951048',
+'48010440',
+'20064932',
+'40090740',
+'70271531',
+'70192582',
+'42807438',
+'40184630',
+'42849707',
+'04068604',
+'40266435',
+'21278877',
+'40844657',
+'20021141',
+'41566308',
+'43338987',
+'40480075',
+'41439697',
+'40828336',
+'40039005',
+'42280268',
+'46128059',
+'10831549',
+'41597618',
+'45477982',
+'45866451',
+'19824673',
+'15398051',
+'80052264',
+'42419155',
+'47782774',
+'20119304',
+'80002772',
+'40788326',
+'21577042',
+'20061531',
+'10112773',
+'21857489',
+'15344053',
+'15428880',
+'40159155',
+'41808337',
+'19812460',
+'41454770',
+'20593127',
+'04341486',
+'23212923',
+'15431652',
+'19870333',
+'21563248',
+'20017573',
+'42091754',
+'80251587',
+'40896800',
+'45317093',
+'28260684',
+'43078202',
+'20056411',
+'06841731',
+'19848248',
+'20052084',
+'20069111',
+'40245548',
+'20072244',
+'42338099',
+'44384432',
+'44891021',
+'42221820',
+'20055681',
+'15359733',
+'19887308',
+'19991901',
+'40517940',
+'44453197',
+'20063886',
+'41568893',
+'70445679',
+'07507153',
+'20043391',
+'40708894',
+'15422349',
+'08806325',
+'41145781',
+'42766339',
+'23272299',
+'04015629',
+'15340915',
+'21137862',
+'71251661',
+'42716907',
+'40973485',
+'41004458',
+'25838814',
+'41242550',
+'10812573',
+'46209285',
+'19961422',
+'40874136',
+'09904506',
+'20068921',
+'29631197',
+'80634399',
+'43200234',
+'40721905',
+'71655247',
+'20106942',
+'42880110',
+'21116458',
+'42534613',
+'46855644',
+'80103370',
+'20070106',
+'46809808',
+'41057331',
+'41355911',
+'04302474',
+'20122061',
+'20072330',
+'46266873',
+'20680641',
+'19823677',
+'40194826',
+'41726856',
+'19834685',
+'41494924',
+'42154896',
+'23202886',
+'43610869',
+'43667731',
+'40410164',
+'09704319',
+'43388041',
+'41699981',
+'41999713',
+'46394695',
+'44011757',
+'44040815',
+'48068148',
+'43754738',
+'20030847',
+'15428827',
+'15420253',
+'41434528',
+'45258287',
+'40265302',
+'15419822',
+'40746573',
+'40314271',
+'70584471',
+'71251660',
+'40280713',
+'41163275',
+'44500838',
+'45688855',
+'41405177',
+'41389239',
+'15359079',
+'20045376',
+'43349616',
+'10808612',
+'40689731',
+'80000542'
+
+)
+
+ORDER BY CLIM.cNroDocIde
+
+/*
+SELECT TOP 5 * 
+FROM CMACHYOCLI_MANIANA.dbo.[CLIMCLIENTES] CLIM
+WHERE cNroDocIde = '04305373'
+*/
+
+
+-- INSERTANDO EL GRAVAMEN
+
+SELECT  *
+FROM #curGarantias00
+WHERE CodigoGarante = '107016249162'
+
+
+
+DECLARE @nTipCamFij DECIMAL(14,4)
+
+SELECT top 1 @nTipCamFij = cValVarApl
+FROM ADMMVariable
+WHERE cNomVarApl = 'gnTipCamFij'
+
+-- SELECT @nTipCamFij
+
+-- DEFINIMOS MONEDA DE LA GARANTIA	
+SELECT 
+	D.cCodCliente, D.cCodGarCli,
+	nMonGraGar = 						
+			SUM(CASE WHEN X.cCodTipMon = '1' THEN ISNULL(D.nMonGraGarSol, D.nMonGraGar * @nTipCamFij) ELSE D.nMonGraGar END) 
+INTO #curGravamen00		-- DROP TABLE #curGravamen00
+FROM KPYDGarLinCre D
+	LEFT JOIN GENMCreCli G
+		ON G.cCodLinCre = D.cCodLinCre
+	LEFT JOIN KPYMCRECONVEN M
+		ON M.cCodCtaCre = G.cCodCtaCre
+	INNER JOIN CMACHYOCLI_MANIANA.DBO.CLIMGarCliente X
+		ON X.cCodCliente = D.cCodCliente AND X.cCodGarCli =  D.cCodGarCli
+
+WHERE D.cCodCliente = '107016249162'--@cCodCliente
+	AND D.cCodGarCli = '014'--@cCodGarCli
+	AND D.cCodEstGar = 'A'
+	AND D.nMonGraGar > 0
+GROUP BY D.cCodCliente, D.cCodGarCli
+
+SELECT * FROM #curGravamen00
+
+DELETE FROM #curGravamen00
+
+-- CURSOR
+
+--------------------DETERMINAR -------------------------------
+
+DECLARE @CodigoGarante CHAR(18), @cCodGarCli CHAR(3), @nTipCamFij01 DECIMAL(14,4)
+DECLARE cGravamen CURSOR FOR	
+				
+	SELECT DISTINCT CodigoGarante, cCodGarCli FROM #curGarantias00
+
+
+OPEN cGravamen
+FETCH cGravamen INTO @CodigoGarante , @cCodGarCli
+WHILE (@@FETCH_STATUS=0)
+BEGIN					
+									
+	SELECT top 1 @nTipCamFij01 = cValVarApl
+	FROM ADMMVariable
+	WHERE cNomVarApl = 'gnTipCamFij'
+
+	INSERT INTO #curGravamen00 
+	SELECT 
+		D.cCodCliente, D.cCodGarCli,
+		nMonGraGar = 						
+				SUM(CASE WHEN X.cCodTipMon = '1' THEN ISNULL(D.nMonGraGarSol, D.nMonGraGar * @nTipCamFij01) ELSE D.nMonGraGar END) 			
+	FROM KPYDGarLinCre D
+		LEFT JOIN GENMCreCli G
+			ON G.cCodLinCre = D.cCodLinCre
+		LEFT JOIN KPYMCRECONVEN M
+			ON M.cCodCtaCre = G.cCodCtaCre
+		INNER JOIN CMACHYOCLI_MANIANA.DBO.CLIMGarCliente X
+			ON X.cCodCliente = D.cCodCliente AND X.cCodGarCli =  D.cCodGarCli
+
+	WHERE D.cCodCliente = @CodigoGarante
+		AND D.cCodGarCli = @cCodGarCli
+		AND D.cCodEstGar = 'A'
+		AND D.nMonGraGar > 0
+	GROUP BY D.cCodCliente, D.cCodGarCli
+					
+FETCH cGravamen INTO @CodigoGarante , @cCodGarCli
+END
+CLOSE cGravamen
+DEALLOCATE cGravamen
+
+-------------------------------------------------------------
+
+SELECT * FROM #curGravamen00 WHERE cCodCliente = '107016249162'
+SELECT * FROM #curGarantias00 A
+
+
+
+
+SELECT  
+		NroDocumento, CodigoCliente,	NombreCliente,	cCodCtaCre,	TipoCredito,	SubTipoCredito,	ProductoCrediticio,	
+		SubProductoCrediticio,	EstadoCredito,	CodigoAsesor,	NombreAsesor,	cCodOficin,	Oficina,	Zona,	
+		cCodLinCre,	CodigoGarante,	A.cCodGarCli,	cCodTipGar,	ValorCom,	MontoGarantia,	nTipCamTas,	ValorRealizacion,
+		MGravamen = B.nMonGraGar, B.cCodGarCli,
+		SituacionGarantia,	NumeroPartida,	FechaConstitGarantRRPP	
+FROM #curGarantias00 A
+	LEFT JOIN #curGravamen00 B
+		ON B.cCodCliente = A.CodigoGarante AND B.cCodGarCli =  A.cCodGarCli
+--WHERE --A.CodigoGarante = '107016249162'
+	    --cCodCtaCre = '107002101009769038'
+ORDER BY CodigoCliente
+
+
+
+DROP TABLE #curGravamen00
+DROP TABLE #curGarantias00

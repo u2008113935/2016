@@ -1,0 +1,4 @@
+--sp_helptext KPY_TipDesCre_sp
+sp_helptext KPY_ConDescre_sp
+--sp_helptext	KPY_RetTipDesCre_sp
+sp_helptext KPY_LisSolSubTipDes_sp

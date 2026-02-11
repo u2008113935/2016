@@ -1,0 +1,10 @@
+
+
+SELECT * 
+FROM [KPYMCRECONVEN] 
+WHERE cEstCreCon = 'I'
+
+
+SELECT TOP 5 *
+FROM KJUMCreJudici
+WHERE cCodCreJud = 'I'

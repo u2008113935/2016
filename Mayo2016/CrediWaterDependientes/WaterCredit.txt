@@ -1,0 +1,18 @@
+KPYEVASOLMES
+
+SISCLAGNRALE
+
+TxNroDep
+
+CurEvaMes - nAspNroDep
+
+SP_HELPTEXT Kpy_LisEvaSolMes_SP
+
+
+KPYAPRTASESP
+
+cmGrabar
+
+cbTipTasEsp
+
+cbEstadoSol

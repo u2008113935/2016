@@ -1,0 +1,9 @@
+
+
+SELECT *
+FROM GENTOFICINAS
+WHERE lConEstado = 1
+
+
+SELECT *
+FROM PCMDOficinas 
