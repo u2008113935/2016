@@ -1,0 +1,72 @@
+name: Análisis Profundo Scripts SQL 2016
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**/*.sql'
+      - '.github/scripts/analizar_sql_2016.py'
+      - '.github/workflows/analizar_sql_2016.yml'
+
+jobs:
+  analizar:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout 2016
+        uses: actions/checkout@v4
+      
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      
+      - name: Ejecutar análisis profundo 2016
+        run: |
+          python .github/scripts/analizar_sql_2016.py
+      
+      - name: Mostrar resumen en GitHub Actions
+        run: |
+          echo "# 📊 Análisis SQL 2016 - Resumen" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [ -f reportes/metricas_2016.json ]; then
+            echo "## Métricas Generales" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            
+            # Extraer métricas clave usando Python
+            python3 << 'EOF' >> $GITHUB_STEP_SUMMARY
+          import json
+          with open('reportes/metricas_2016.json', 'r') as f:
+              metricas = json.load(f)
+              resumen = metricas.get('resumen', {})
+              print(f"- **Total de Scripts**: {resumen.get('total_scripts', 0)}")
+              print(f"- **Meses Analizados**: {resumen.get('meses_analizados', 0)}")
+              
+              val = resumen.get('validacion', {})
+              print(f"\n### Validaciones")
+              print(f"- Abril: {val.get('abril_automatico', 0)} detectados vs {val.get('abril_manual', 0)} esperados")
+              print(f"- Agosto: {val.get('agosto_automatico', 0)} detectados vs {val.get('agosto_manual', 0)} esperados")
+              
+              comp = metricas.get('comparacion_2015', {})
+              print(f"\n### Comparación con 2015")
+              print(f"- 2015: {comp.get('scripts_2015', 0)} scripts")
+              print(f"- 2016: {comp.get('scripts_2016', 0)} scripts")
+              print(f"- Crecimiento: {comp.get('crecimiento_porcentual', 0)}%")
+          EOF
+          fi
+          
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Reportes generados en la carpeta \`reportes/\`" >> $GITHUB_STEP_SUMMARY
+      
+      - name: Upload reportes 2016
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-analisis-2016
+          path: reportes/
+          retention-days: 90
+      
+      - name: Verificar reportes generados
+        run: |
+          echo "📁 Archivos generados:"
+          ls -lh reportes/
