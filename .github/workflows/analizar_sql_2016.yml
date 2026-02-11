@@ -11,6 +11,8 @@ on:
 jobs:
   analizar:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     
     steps:
       - name: Checkout 2016
